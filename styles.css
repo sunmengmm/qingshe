@@ -205,7 +205,7 @@ footer span { margin-right: 8px; color: var(--lime); }
 .panel-submit { display: block; width: 100%; min-height: 48px; padding: 12px 14px; border: 1px solid var(--lime); border-radius: 5px; color: #101e11; background: var(--lime); font-size: 14px; line-height: 1.5; font-weight: 700; cursor: pointer; }
 .panel-submit:disabled { opacity: .55; cursor: default; }
 .panel-secondary { min-height: 44px; padding: 8px 12px; border: 1px solid #4a624c; border-radius: 5px; color: var(--ink); background: transparent; font-size: 13px; cursor: pointer; }
-.panel-text-button { min-height: 44px; padding: 8px 0; border: 0; color: var(--lime); background: transparent; font-size: 13px; cursor: pointer; }
+.panel-text-button { min-width: 44px; min-height: 44px; padding: 8px 0; border: 0; color: var(--lime); background: transparent; font-size: 13px; cursor: pointer; }
 .form-actions { display: flex; justify-content: flex-end; margin-top: 4px; }
 .success-panel { text-align: center; padding-top: 45px; padding-bottom: 32px; }
 .success-mark { display: grid; place-items: center; width: 56px; height: 56px; margin: 0 auto 24px; border: 1px solid #6d9955; border-radius: 50%; color: var(--lime); background: rgba(185,242,124,.08); font-size: 28px; }
