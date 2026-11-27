@@ -1,0 +1,8 @@
+{
+  "compilerOptions": { "allowJs": true, "checkJs": false, "strict": true },
+  "tasks": {
+    "check": "deno check functions/submit-score/index.ts functions/submit-score/index.test.ts",
+    "test": "deno test --allow-read=migrations functions/submit-score/index.test.ts tests/unicode.unit.mjs"
+  }
+}
+

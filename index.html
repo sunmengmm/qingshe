@@ -7,7 +7,7 @@
     <title>青蛇 · 贪吃蛇</title>
     <link rel="icon" type="image/svg+xml" sizes="any" href="assets/qingshe-logo.svg?v=20260821-1" />
     <meta name="description" content="青蛇 QING SHE：吃掉果实，越变越长。用方向键、WASD 或滑动，开始一局轻量经典贪吃蛇。" />
-    <link rel="stylesheet" href="styles.css?v=20261106-2" />
+    <link rel="stylesheet" href="styles.css?v=20261126-1" />
   </head>
   <body>
     <main class="game-shell">
@@ -17,6 +17,11 @@
           <span>青蛇</span>
           <small>QING SHE</small>
         </a>
+        <div class="top-actions">
+        <button class="leaderboard-toggle" id="leaderboardButton" type="button" aria-label="查看排行榜" aria-controls="leaderboardPanel" aria-expanded="false" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8m-4-4v4M7 4h10v6a5 5 0 0 1-10 0V4ZM7 6H4v2a4 4 0 0 0 4 4m9-6h3v2a4 4 0 0 1-4 4" /></svg>
+          <span>排行榜</span>
+        </button>
         <button class="sound-toggle" id="soundToggle" type="button" aria-label="游戏音效" aria-pressed="true" title="关闭音效">
           <svg class="sound-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="m11 5-5 4H3v6h3l5 4V5Z" />
@@ -25,6 +30,7 @@
           </svg>
           <span aria-hidden="true">音效 <span id="soundState">开</span></span>
         </button>
+        </div>
       </header>
 
       <section class="hero">
@@ -51,9 +57,10 @@
       </aside>
 
       <section class="game-card" aria-label="贪吃蛇游戏">
+        <div id="gameView">
         <div class="stats" aria-label="游戏数据">
           <div class="score-stat" aria-live="polite" aria-atomic="true"><span>当前得分</span><strong id="score">00</strong><i class="score-feedback" aria-hidden="true">+1</i></div>
-          <div><span>最佳纪录</span><strong id="best">00</strong></div>
+          <div><span>本机最佳</span><strong id="best">00</strong></div>
           <div><span>速度</span><strong id="speed">1.0×</strong></div>
         </div>
 
@@ -74,6 +81,7 @@
         <div class="game-footer">
           <p class="game-status" id="gameStatus" role="status" data-state="idle">等待开始</p>
           <span class="board-hint"><span class="desktop-instruction">空格键 · 暂停 / 继续</span><span class="mobile-instruction">滑动 / 方向键 · 移动</span></span>
+          <button type="button" id="leaveNameButton" class="leave-name" hidden>留下昵称</button>
         </div>
         <div class="touch-controls">
           <div class="dpad" aria-label="触屏游戏控制">
@@ -85,10 +93,54 @@
           </div>
         </div>
         <p class="storage-note" id="storageNote" role="status" hidden>此浏览器无法保存纪录，本次会话内仍会保留。</p>
+        </div>
+
+        <section id="nicknamePanel" class="leaderboard-panel nickname-panel" aria-labelledby="nicknameTitle" hidden inert>
+          <h2 id="nicknameTitle">提交成绩</h2>
+          <p class="simulation-note" data-simulation hidden>测试演示</p>
+          <div class="round-score"><span>本局成绩</span><strong id="submissionScore">0 分</strong></div>
+          <form id="nicknameForm" novalidate>
+            <div class="nickname-label"><label for="nicknameInput">公开昵称</label><span id="nicknameCount">0 / 12</span></div>
+            <input id="nicknameInput" name="nickname" type="text" autocomplete="off" spellcheck="false" aria-describedby="nicknameHelp nicknameError" placeholder="例如：小青蛇" />
+            <p id="nicknameHelp" class="panel-note">1–12 个字符，支持中文和表情。</p>
+            <p id="nicknameError" class="form-error" role="alert" hidden></p>
+            <div id="captchaBox" class="captcha-box" aria-label="首次提交的人机验证" hidden></div>
+            <p id="submissionNotice" class="submission-notice" role="status"></p>
+            <button type="submit" id="submitScoreButton" class="panel-submit" aria-describedby="submissionNotice">提交成绩</button>
+            <div class="form-actions"><button type="button" id="skipNicknameButton" class="panel-text-button">暂不提交</button></div>
+          </form>
+        </section>
+
+        <section id="successPanel" class="leaderboard-panel success-panel" aria-labelledby="successTitle" hidden inert>
+          <p class="simulation-note" data-simulation hidden>测试演示 · 未连接真实排行榜</p>
+          <div class="success-mark" aria-hidden="true">✓</div>
+          <p class="panel-kicker">SCORE SUBMITTED</p>
+          <h2 id="successTitle" tabindex="-1">本局成绩已提交。</h2>
+          <p id="successNickname" class="success-nickname"></p>
+          <p id="successScore"></p>
+          <p id="successRank" class="success-rank" hidden></p>
+          <p id="successDetail" class="panel-note"></p>
+          <button type="button" id="successLeaderboardButton" class="panel-submit">查看排行榜</button>
+          <button type="button" id="successReplayButton" class="panel-text-button">再来一局</button>
+        </section>
+
+        <section id="leaderboardPanel" class="leaderboard-panel rank-panel" aria-labelledby="leaderboardTitle" hidden inert>
+          <div class="rank-heading"><div><p class="panel-kicker">HALL OF FAME</p><h2 id="leaderboardTitle" tabindex="-1">青蛇排行榜</h2></div><button type="button" id="leaderboardBack" class="panel-secondary">返回游戏</button></div>
+          <p class="rank-scope">历史总榜 · 前 5 名<span>每位参与者保留最高分</span></p>
+          <p class="simulation-note" data-simulation hidden>测试演示 · 未连接真实排行榜</p>
+          <div id="leaderboardStatus" class="rank-status" role="status"><span class="rank-empty-mark" aria-hidden="true">∷</span><h3 id="leaderboardStatusTitle"></h3><p id="leaderboardStatusText"></p><button type="button" id="retryLeaderboardButton" class="panel-secondary" hidden>重新加载</button></div>
+          <div id="leaderboardData" hidden>
+            <ol id="leaderboardPodium" class="rank-podium" aria-label="前三名"></ol>
+            <div id="leaderboardListHeader" class="rank-list-heading" aria-hidden="true"><span>排名</span><span>公开昵称</span><span>最高分</span></div>
+            <ol id="leaderboardRows" class="rank-rows" start="4" aria-label="第四至第五名"></ol>
+          </div>
+          <p id="leaderboardMe" class="rank-me" hidden></p>
+          <div class="rank-bottom"><p id="leaderboardUpdated" class="panel-note">昵称与成绩公开展示</p><button type="button" id="leaderboardReplayButton" class="panel-text-button">再玩一局</button></div>
+        </section>
       </section>
 
       <footer><span aria-hidden="true">◈</span> 青蛇 · 找到自己的节奏。</footer>
     </main>
-    <script type="module" src="game.js?v=20261106-2"></script>
+    <script type="module" src="game.js?v=20261126-1"></script>
   </body>
 </html>

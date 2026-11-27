@@ -40,9 +40,9 @@ jobs:
 
       - name: Prepare static site
         run: |
-          mkdir _site
-          cp index.html styles.css game.js _site/
-          cp -R assets _site/
+          node scripts/prepare-auth-sdk.mjs --check
+          node scripts/package-pages.mjs
+          node scripts/check-release-secrets.mjs _site
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5

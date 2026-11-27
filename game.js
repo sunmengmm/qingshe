@@ -118,6 +118,12 @@ if (canvas) {
   let soundOn = readSaved("qingshe-sound") !== "off";
   let audioContext;
   let touchStart;
+  let leaderboard = null;
+  let roundId = null;
+  let roundSequence = 0;
+  let endedRound = null;
+  let focusVersion = 0;
+  let explicitResumeRequired = false;
 
   function tone(frequency, duration = .06) {
     if (!soundOn || testMode) return;
@@ -140,6 +146,7 @@ if (canvas) {
 
   function resizeCanvas() {
     const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0) return;
     const ratio = Math.min(devicePixelRatio || 1, 2);
     const width = Math.round(rect.width * ratio);
     if (canvas.width !== width) { canvas.width = width; canvas.height = width; }
@@ -217,9 +224,11 @@ if (canvas) {
     ui.status.dataset.state = game.status;
     ui.board.dataset.state = game.status;
     ui.overlay.inert = game.status === "playing";
+    leaderboard?.render();
   }
 
   function togglePause() {
+    if (leaderboard && !leaderboard.isGameView()) return;
     if (game.status !== "playing" && game.status !== "paused") return;
     const status = game.togglePause();
     ui.overlay.dataset.state = status;
@@ -231,6 +240,7 @@ if (canvas) {
       ui.text.textContent = "点击「继续游戏」，回到棋盘。";
       ui.overlay.inert = false;
     } else {
+      explicitResumeRequired = false;
       canvas.focus({ preventScroll: true });
       schedule();
     }
@@ -239,7 +249,9 @@ if (canvas) {
   }
 
   function focusPrimary() {
+    const version = ++focusVersion;
     requestAnimationFrame(() => {
+      if (version !== focusVersion || (leaderboard && !leaderboard.isGameView())) return;
       if (game.status !== "paused" && game.status !== "over") return;
       ui.hero.focus({ preventScroll: true });
       const rect = ui.hero.getBoundingClientRect();
@@ -263,6 +275,12 @@ if (canvas) {
 
   function begin() {
     clearTimeout(timer);
+    focusVersion++;
+    explicitResumeRequired = false;
+    endedRound = null;
+    // This session-local snapshot key is not an identity or a credential.
+    roundId = `round-${++roundSequence}`;
+    leaderboard?.newRound(roundId);
     previousBest = best;
     game.reset(); game.start();
     ui.overlay.dataset.state = "playing";
@@ -284,6 +302,8 @@ if (canvas) {
 
   function gameOver() {
     clearTimeout(timer);
+    if (endedRound) return;
+    endedRound = Object.freeze({ id: roundId, score: game.score });
     tone(130, .24);
     const isNewBest = game.score > previousBest;
     saveBest();
@@ -294,20 +314,25 @@ if (canvas) {
     ui.overlay.dataset.state = "over";
     ui.overlay.classList.remove("hidden");
     syncPauseControl();
+    leaderboard?.finishRound(endedRound.score);
     focusPrimary();
   }
 
   function steer(name) {
+    if (leaderboard && !leaderboard.isGameView()) return;
     if (game.status === "idle") begin();
     if (game.status === "playing" && game.setDirection(name)) tone(260, .025);
   }
 
   const keyMap = { ArrowUp: "up", w: "up", W: "up", ArrowDown: "down", s: "down", S: "down", ArrowLeft: "left", a: "left", A: "left", ArrowRight: "right", d: "right", D: "right" };
   document.addEventListener("keydown", event => {
-    if (event.ctrlKey || event.metaKey || event.altKey || event.target.closest("input, textarea, select, [contenteditable='true']")) return;
+    if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey ||
+        event.target.closest("input, textarea, select, [contenteditable]:not([contenteditable='false'])") ||
+        (leaderboard && !leaderboard.isGameView())) return;
     if (event.code === "Space" && event.repeat) { event.preventDefault(); return; }
-    if (keyMap[event.key]) { event.preventDefault(); steer(keyMap[event.key]); }
     if (event.target.closest("button, a")) return;
+    if (keyMap[event.key]) { event.preventDefault(); steer(keyMap[event.key]); }
+    if (explicitResumeRequired && game.status === "paused") return;
     if (event.code === "Space") {
       event.preventDefault();
       if (!event.repeat) primaryAction();
@@ -338,6 +363,7 @@ if (canvas) {
   });
   ui.pause.addEventListener("click", togglePause);
   function primaryAction() {
+    if (leaderboard?.handlePrimary()) return;
     if (game.status === "paused" || game.status === "playing") togglePause();
     else begin();
   }
@@ -354,7 +380,7 @@ if (canvas) {
     if (soundOn) tone(420);
   });
   ui.board.addEventListener("pointerdown", event => {
-    if (event.target.closest("button") || !event.isPrimary || event.button !== 0) return;
+    if ((leaderboard && !leaderboard.isGameView()) || event.target.closest("button, input, textarea, select, a") || !event.isPrimary || event.button !== 0) return;
     touchStart = { x: event.clientX, y: event.clientY, id: event.pointerId };
     ui.board.setPointerCapture(event.pointerId);
   });
@@ -374,6 +400,25 @@ if (canvas) {
   });
   window.addEventListener("resize", resizeCanvas);
   resizeCanvas(); updateStats(); syncPauseControl(); syncSound();
+
+  // A missing optional module must not stop the game from initializing.
+  import("./leaderboard/ui.js").then(({ mountLeaderboard }) => {
+    leaderboard = mountLeaderboard({
+      current: () => ({ status: game.status, roundId, endedRound }),
+      begin,
+      redraw: resizeCanvas,
+      cancelFocus: () => { focusVersion++; },
+      pauseForBoard: () => {
+        if (game.status === "playing") togglePause();
+        if (game.status === "paused") explicitResumeRequired = true;
+        focusVersion++;
+        touchStart = null;
+      },
+    }, { testMode });
+  }).catch(() => {
+    // The original local game and its controls remain usable.
+    document.querySelector("#leaderboardButton").hidden = true;
+  });
 
   if (testMode) {
     const snapshot = () => structuredClone({

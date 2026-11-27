@@ -1,0 +1,31 @@
+# Local-only test stack. No remote project is linked by this file.
+project_id = "qingshe-leaderboard-test"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 100
+
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 17
+
+[db.seed]
+enabled = false
+
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:4173"
+enable_anonymous_sign_ins = true
+
+[auth.email]
+enable_signup = false
+
+[functions.submit-score]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/submit-score/index.ts"
+

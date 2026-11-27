@@ -1,6 +1,6 @@
 # 青蛇
 
-一个无需后端和运行时网络请求的静态浏览器贪吃蛇小游戏。
+一个静态浏览器贪吃蛇小游戏。游戏资源加载后可离线游玩，在线排行榜需要网络。首次从远程站点打开页面仍需联网。
 
 ## 在线游玩
 
@@ -18,12 +18,18 @@ python3 -m http.server 4173 --bind 127.0.0.1
 
 游戏仍使用 20×20 棋盘、初始三节蛇身，每颗果实加一分，沿用原来的碰撞规则和加速曲线。最佳纪录在得分时保存到浏览器，音效开关也会记住；如果浏览器禁止存储，仍可正常游戏，页面会提示无法持久保存。
 
+## 排行榜
+
+玩家可以查看历史前五名，在「我的排名」中也能看到自己的名次。成绩提交开放后，每局结束可选择公开昵称和本局成绩。首次提交会使用人机验证建立匿名身份，无需邮箱、密码或注册表单。云端为每个匿名身份保留最高分。本机纪录保存在浏览器。清理浏览器数据或换设备，可能无法再识别此前的个人排名。
+
+仅正式网页 `https://sunmengmm.github.io/qingshe/` 所在的来源启用在线榜单。本地直接预览时会显示「排行榜暂未连接」。
+
 ## 自动测试
 
-首次运行先安装开发依赖：
+已有开发依赖时可以直接运行下列测试。需要在新开发环境中准备依赖时，按锁文件安装：
 
 ```bash
-npm install
+npm ci
 ```
 
 项目使用已有的 Playwright，在系统 Google Chrome 和 Playwright WebKit 中运行浏览器测试：
@@ -34,7 +40,7 @@ npm run test:e2e
 npm run test:e2e:reliability
 ```
 
-`npm test` 运行游戏规则与纪录反馈单元测试；`npm run test:e2e` 检查游戏流程、触控、键盘焦点、持久化、存储异常、真实计时和控制台错误。布局覆盖 1366×768、1440×900、390×844、430×932、768×1024，并保留更小手机的回归。原生触屏滑动通过 Chromium CDP 验证，WebKit 验证指针滑动与方向按钮。`npm run test:e2e:reliability` 将整套浏览器检查重复三次。
+`npm test` 检查游戏规则、记分、榜单响应和匿名会话。`npm run test:e2e` 还覆盖真实计时、键盘、触控、存储异常和榜单失败重试。Chrome 验证原生触屏滑动，WebKit 验证指针滑动与方向按钮。榜单浏览器测试以拦截的测试响应验证交互。`npm run test:e2e:reliability` 将整套检查重复三次。
 
 测试默认自行启动静态服务器。如果本地 4173 端口已有预览服务，可以运行 `BASE_URL=http://127.0.0.1:4173 npm run test:e2e`。
 
@@ -46,8 +52,10 @@ npm run test:e2e:reliability
 npm run test:visual
 ```
 
-截图脚本在五个目标视口生成初始、进行中、暂停、结束状态，共 20 张截图，并输出尺寸和状态数据。打开 `artifacts/ui-review/index.html` 查看前后对照；`before-*` 为本次改版前保存的本地基线，脚本只更新 `after-*`。截图使用 `?e2e=1` 固定场景，正常页面不暴露测试接口，也不暂停真实计时。
+截图脚本用 Chrome、WebKit 捕获八个视口下的 13 种状态，共 208 张。打开 `artifacts/ui-review/index.html` 查看，`layout-report.json` 包含尺寸数据。标为「测试演示」的画面使用本地模拟数据。
 
 可以用 `UI_REVIEW_DIR=artifacts/ui-review/round-2 npm run test:visual` 将新一轮截图存入独立目录，保留上轮结果。
 
-项目是无构建步骤的静态站点，发布文件仍为 `index.html`、`styles.css`、`game.js` 和 `assets/`，不需要新增运行依赖。
+## 打包预览
+
+`node scripts/package-pages.mjs` 将静态页面、排行榜模块、共享校验和本地 SDK 复制到新建的 `_site/`。GitHub Pages 使用同一份文件清单。排行榜的数据库迁移和提交函数位于 `supabase/`。

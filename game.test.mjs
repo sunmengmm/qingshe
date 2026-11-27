@@ -142,7 +142,7 @@ test("page exposes keyboard, touch, pause, score, and restart controls", () => {
   assert.doesNotMatch(html, /class="brand-mark"[^>]*>S<\/span>/);
   const logo = readFileSync(new URL("./assets/qingshe-logo.svg", import.meta.url));
   assert.equal(createHash("sha256").update(logo).digest("hex"), "2ff5429b08cce5ee1184d29220c0ce8b8862b1b8f6afd425e492e45a633809df");
-  assert.match(pagesWorkflow, /cp -R assets _site\//);
+  assert.match(pagesWorkflow, /node scripts\/package-pages\.mjs/);
 });
 
 

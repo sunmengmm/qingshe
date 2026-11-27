@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test game.test.mjs",
+    "test": "node --test game.test.mjs tests/leaderboard.unit.mjs tests/leaderboard-cloud.unit.mjs",
     "test:e2e": "playwright test",
     "test:e2e:chrome": "playwright test --project=chrome",
     "test:e2e:webkit": "playwright test --project=webkit",
